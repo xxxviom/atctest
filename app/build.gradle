@@ -10,8 +10,21 @@ android {
         applicationId "ua.atctest"
         minSdk 24
         targetSdk 34
-        versionCode 1
-        versionName "1.0"
+        versionCode (System.getenv('APP_VERSION_CODE') ?: '1').toInteger()
+        versionName "1." + (System.getenv('APP_VERSION_CODE') ?: '0')
+    }
+
+    signingConfigs {
+        release {
+            // постійний ключ береться з GitHub Secrets (див. workflow); без нього — debug-ключ
+            def ks = System.getenv('KEYSTORE_PATH')
+            if (ks) {
+                storeFile file(ks)
+                storePassword System.getenv('KEYSTORE_PASSWORD')
+                keyAlias 'atctest'
+                keyPassword System.getenv('KEYSTORE_PASSWORD')
+            }
+        }
     }
 
     buildTypes {
@@ -19,8 +32,7 @@ android {
             minifyEnabled true
             shrinkResources true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt')
-            // підпис debug-ключем, щоб APK одразу встановлювався
-            signingConfig signingConfigs.debug
+            signingConfig System.getenv('KEYSTORE_PATH') ? signingConfigs.release : signingConfigs.debug
         }
     }
     compileOptions {

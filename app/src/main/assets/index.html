@@ -43,6 +43,13 @@ function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;
 function key(ti,qi){return ti+'|'+D[ti].q[qi].n}
 function shuf(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t}return a}
 var view='home',S=null;
+var rstT;
+function resetP(b){
+  if(b.dataset.arm){clearTimeout(rstT);ST={};save();home();return}
+  b.dataset.arm=1;b.textContent='Тицніть ще раз — скинути все';b.style.borderColor=b.style.color='var(--bad)';
+  rstT=setTimeout(function(){delete b.dataset.arm;b.textContent='Скинути прогрес';b.style.borderColor=b.style.color=''},4000);
+}
+function ver(){try{return window.Android?Android.version():'веб'}catch(e){return '?'}}
 function setView(v,t){view=v;$('ttl').textContent=t||'ATC Тест';$('bk').style.display=v==='home'?'none':'';window.scrollTo(0,0)}
 window.appBack=function(){if(view==='home')return false;home();return true};
 
@@ -56,7 +63,7 @@ function home(){
     h+='<div class="card topic"><div class="nm"><b>'+esc(t.name)+'</b><small>'+t.q.length+' питань · вивчено '+ok+' · пройдено '+seen+'</small><div class="bar"><i style="width:'+Math.round(100*ok/t.q.length)+'%"></i></div></div><button class="p" onclick="opts('+ti+')">Тренувати</button></div>';
   });
   h+='<div class="row"><button class="s" onclick="opts(-1)">Усі теми (мікс, '+total+')</button>'+(wrong?'<button class="s" onclick="opts(-2)">Робота над помилками ('+wrong+')</button>':'')+'</div>';
-  h+='<div class="row"><button class="s" onclick="if(confirm(\'Скинути весь прогрес?\')){ST={};save();home()}">Скинути прогрес</button></div></div>';
+  h+='<div class="row"><button class="s" id="rst" onclick="resetP(this)">Скинути прогрес</button>'+(window.Android?'<button class="s" onclick="Android.checkUpdate()">Перевірити оновлення</button>':'')+'</div><p class="hint">Версія '+ver()+' · питань: '+total+'</p></div>';
   M.innerHTML=h;
 }
 
@@ -88,7 +95,7 @@ function start(ti){
   if(SET.sh)p=shuf(p);
   if(SET.nw){p=p.filter(function(x){return !ST[key(x[0],x[1])]}).concat(p.filter(function(x){return ST[key(x[0],x[1])]}))}
   var n=parseInt($('o_n').value)||0;if(n)p=p.slice(0,n);
-  if(!p.length){alert('Немає питань');return}
+  if(!p.length){M.insertAdjacentHTML('afterbegin','<div class="card">Немає питань для цього режиму</div>');return}
   S={ti:ti,p:p,i:0,right:0,wr:[],name:ti===-1?'Усі теми':ti===-2?'Помилки':D[ti].name};
   ask();
 }
