@@ -31,7 +31,7 @@ label.t{display:flex;gap:8px;align-items:center;margin:6px 0;font-size:15px}
 </style>
 </head>
 <body>
-<header><button id="bk" style="display:none" onclick="appBack()">←</button><h1 id="ttl">ATC Тест</h1></header>
+<header><button id="bk" style="display:none" onclick="appBack()">←</button><h1 id="ttl">ATC Тест</h1><button id="snd" onclick="toggleSnd()" aria-label="Звук"></button></header>
 <main id="m"></main>
 <script src="data.js"></script>
 <script>
@@ -42,6 +42,26 @@ function save(){try{localStorage.setItem('atc_st',JSON.stringify(ST));localStora
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 function key(ti,qi){return ti+'|'+D[ti].q[qi].n}
 function shuf(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t}return a}
+
+/* ---- Звук (синтез у WebAudio, без файлів; оригінальні ефекти в стилі телевікторини) ---- */
+var AC=null,susp=null;
+function ac(){if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(AC&&AC.state==='suspended')AC.resume();return AC}
+function sndOn(){return SET.snd!==false}
+function tone(f,t,d,type,v,f2){var a=ac();if(!a)return;var o=a.createOscillator(),g=a.createGain();o.type=type||'sine';o.frequency.setValueAtTime(f,a.currentTime+t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,a.currentTime+t+d);g.gain.setValueAtTime(0.0001,a.currentTime+t);g.gain.exponentialRampToValueAtTime(v||0.2,a.currentTime+t+0.02);g.gain.exponentialRampToValueAtTime(0.0001,a.currentTime+t+d);o.connect(g);g.connect(a.destination);o.start(a.currentTime+t);o.stop(a.currentTime+t+d+0.05)}
+function sLock(){if(!sndOn())return;tone(110,0,0.35,'sine',0.35,70);tone(220,0,0.15,'triangle',0.12)}
+function sSuspense(ms){
+  if(!sndOn())return;var a=ac();if(!a)return;
+  var n=Math.floor(ms/330);
+  for(var i=0;i<n;i++){tone(55,i*0.33,0.28,'sine',0.28);tone(55*1.5,i*0.33+0.01,0.2,'triangle',0.05)}
+  tone(98,0,ms/1000,'sawtooth',0.04,110);tone(147,0,ms/1000,'sawtooth',0.03,139);
+}
+function sOk(){if(!sndOn())return;[523,659,784,1047].forEach(function(f,i){tone(f,i*0.11,0.5,'triangle',0.2);tone(f/2,i*0.11,0.5,'sine',0.1)});tone(1047,0.5,0.9,'triangle',0.18);tone(784,0.5,0.9,'triangle',0.12);tone(659,0.5,0.9,'sine',0.1)}
+function sBad(){if(!sndOn())return;tone(196,0,0.35,'sawtooth',0.18,130);tone(147,0.3,0.7,'sawtooth',0.18,70);tone(98,0.3,0.7,'square',0.06,50)}
+function sWin(){if(!sndOn())return;var m=[523,659,784,659,784,1047];m.forEach(function(f,i){tone(f,i*0.14,0.4,'triangle',0.2);tone(f/2,i*0.14,0.4,'sine',0.1)});tone(1047,0.9,1.2,'triangle',0.2);tone(784,0.9,1.2,'triangle',0.14);tone(523,0.9,1.2,'sine',0.14)}
+function sLose(){if(!sndOn())return;[392,349,330,262].forEach(function(f,i){tone(f,i*0.28,0.5,'triangle',0.16)})}
+function sndBtn(){var b=$('snd');if(b)b.textContent=sndOn()?'🔊':'🔇'}
+function toggleSnd(){SET.snd=!sndOn();save();sndBtn();if(sndOn()){ac();sLock()}}
+
 var view='home',S=null;
 var rstT;
 function resetP(b){
@@ -119,6 +139,12 @@ function pick(pos){
 }
 function check(){
   var c=S.cur;if(c.done||!c.sel.length)return;c.done=true;
+  if($('chk'))$('chk').style.display='none';
+  c.idx.forEach(function(k,pos){var el=$('op'+pos);if(c.sel.indexOf(pos)>=0){el.classList.add('sel')}});
+  if(sndOn()){sLock();var ms=1500;sSuspense(ms);setTimeout(reveal,ms)}else reveal();
+}
+function reveal(){
+  var c=S.cur;
   var x=S.p[S.i],q=D[x[0]].q[x[1]],good=true;
   c.idx.forEach(function(k,pos){
     var el=$('op'+pos),isOk=q.o[k][1],sel=c.sel.indexOf(pos)>=0;
@@ -130,7 +156,7 @@ function check(){
   var kk=key(x[0],x[1]),s=ST[kk]||{ok:0,bad:0};
   if(good){s.ok++;S.right++}else{s.bad++;S.wr.push(x)}
   s.l=good;ST[kk]=s;save();
-  if($('chk'))$('chk').style.display='none';
+  if(good)sOk();else sBad();
   $('nx').style.display='';
   $('nx').textContent=S.i+1<S.p.length?'Далі →':'Результат';
 }
@@ -138,6 +164,7 @@ function next(){S.i++;if(S.i<S.p.length)ask();else finish()}
 function finish(){
   setView('fin','Результат');
   var pc=Math.round(100*S.right/S.p.length);
+  if(pc>=70)sWin();else sLose();
   var h='<div class="card"><p style="font-size:20px"><b>'+S.right+' / '+S.p.length+'</b> ('+pc+'%)</p>';
   if(S.wr.length){
     h+='<p>Помилки:</p><ol class="res">';
@@ -178,6 +205,7 @@ function search(v){
     box.innerHTML=h;
   },150);
 }
+sndBtn();
 home();
 </script>
 </body>
