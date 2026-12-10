@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>ATC Тест</title>
+<style>
+:root{--bg:#f3f5f8;--card:#fff;--tx:#14202e;--mut:#5d6b7b;--pri:#0f4c8a;--ok:#1b8a3b;--okbg:#e2f5e7;--bad:#c62828;--badbg:#fdeaea;--bd:#d9e0e8}
+@media(prefers-color-scheme:dark){:root{--bg:#10161d;--card:#1a232d;--tx:#e8eef5;--mut:#93a3b5;--pri:#5aa2ee;--ok:#5ccf7a;--okbg:#17321f;--bad:#ff7b7b;--badbg:#3a1c1c;--bd:#2c3947}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font:16px/1.4 system-ui,sans-serif;background:var(--bg);color:var(--tx);padding-bottom:env(safe-area-inset-bottom)}
+header{position:sticky;top:0;background:#0f2a47;color:#fff;padding:12px 14px;display:flex;gap:10px;align-items:center;z-index:5}
+header h1{font-size:18px;margin:0;flex:1}
+header button{background:none;border:0;color:#fff;font-size:22px;padding:0 6px}
+main{padding:12px;max-width:720px;margin:0 auto}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:12px 14px;margin-bottom:10px}
+input[type=search]{width:100%;padding:12px;border-radius:10px;border:1px solid var(--bd);background:var(--card);color:var(--tx);font-size:16px}
+.topic{display:flex;align-items:center;gap:10px}
+.topic .nm{flex:1}.topic b{font-size:17px}.topic small{color:var(--mut);display:block}
+.bar{height:6px;background:var(--bd);border-radius:3px;overflow:hidden;margin-top:6px}.bar i{display:block;height:100%;background:var(--ok)}
+button.p{background:var(--pri);color:#fff;border:0;border-radius:10px;padding:10px 14px;font-size:15px}
+button.s{background:var(--card);color:var(--pri);border:1px solid var(--pri);border-radius:10px;padding:10px 14px;font-size:15px}
+.q{font-size:17px;font-weight:600;margin:4px 0 10px}
+.o{display:block;width:100%;text-align:left;background:var(--card);color:var(--tx);border:1.5px solid var(--bd);border-radius:10px;padding:11px 12px;margin-bottom:8px;font-size:16px}
+.o.sel{border-color:var(--pri)}.o.ok{background:var(--okbg);border-color:var(--ok)}.o.bad{background:var(--badbg);border-color:var(--bad)}
+.hint{color:var(--mut);font-size:13px;margin-bottom:8px}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+.res li{margin:4px 0}mark{background:#ffe066;color:#000;border-radius:3px}
+.sr .c{color:var(--ok);font-weight:600}.tag{font-size:12px;color:var(--mut)}
+label.t{display:flex;gap:8px;align-items:center;margin:6px 0;font-size:15px}
+</style>
+</head>
+<body>
+<header><button id="bk" style="display:none" onclick="appBack()">←</button><h1 id="ttl">ATC Тест</h1></header>
+<main id="m"></main>
+<script src="data.js"></script>
+<script>
+var D=window.DATA,$=function(i){return document.getElementById(i)},M=$('m');
+var ST=(function(){try{return JSON.parse(localStorage.getItem('atc_st')||'{}')}catch(e){return{}}})();
+var SET=(function(){try{return JSON.parse(localStorage.getItem('atc_set')||'{}')}catch(e){return{}}})();
+function save(){try{localStorage.setItem('atc_st',JSON.stringify(ST));localStorage.setItem('atc_set',JSON.stringify(SET))}catch(e){}}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function key(ti,qi){return ti+'|'+D[ti].q[qi].n}
+function shuf(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t}return a}
+var view='home',S=null;
+function setView(v,t){view=v;$('ttl').textContent=t||'ATC Тест';$('bk').style.display=v==='home'?'none':'';window.scrollTo(0,0)}
+window.appBack=function(){if(view==='home')return false;home();return true};
+
+function home(){
+  setView('home');
+  var total=0,wrong=0;
+  var h='<input type="search" id="sq" placeholder="Пошук по всій базі (ключові слова)…" oninput="search(this.value)" autocomplete="off"><div id="sres"></div><div id="hm" style="margin-top:12px">';
+  D.forEach(function(t,ti){
+    var seen=0,ok=0;
+    t.q.forEach(function(q,qi){var s=ST[key(ti,qi)];total++;if(s){seen++;if(s.l)ok++;else wrong++}});
+    h+='<div class="card topic"><div class="nm"><b>'+esc(t.name)+'</b><small>'+t.q.length+' питань · вивчено '+ok+' · пройдено '+seen+'</small><div class="bar"><i style="width:'+Math.round(100*ok/t.q.length)+'%"></i></div></div><button class="p" onclick="opts('+ti+')">Тренувати</button></div>';
+  });
+  h+='<div class="row"><button class="s" onclick="opts(-1)">Усі теми (мікс, '+total+')</button>'+(wrong?'<button class="s" onclick="opts(-2)">Робота над помилками ('+wrong+')</button>':'')+'</div>';
+  h+='<div class="row"><button class="s" onclick="if(confirm(\'Скинути весь прогрес?\')){ST={};save();home()}">Скинути прогрес</button></div></div>';
+  M.innerHTML=h;
+}
+
+function pool(ti){
+  var r=[];
+  D.forEach(function(t,a){
+    if(ti>=0&&a!==ti)return;
+    t.q.forEach(function(q,b){
+      if(ti===-2){var s=ST[key(a,b)];if(!s||s.l)return}
+      r.push([a,b])
+    })
+  });
+  return r;
+}
+function opts(ti){
+  var name=ti===-1?'Усі теми':ti===-2?'Помилки':D[ti].name;
+  setView('opts',name);
+  var n=pool(ti).length;
+  M.innerHTML='<div class="card"><p><b>'+esc(name)+'</b> — '+n+' питань</p>'+
+  '<label class="t"><input type="checkbox" id="o_sh" '+(SET.sh!==false?'checked':'')+'> Перемішати питання</label>'+
+  '<label class="t"><input type="checkbox" id="o_so" '+(SET.so?'checked':'')+'> Перемішати варіанти відповідей</label>'+
+  '<label class="t"><input type="checkbox" id="o_nw" '+(SET.nw?'checked':'')+'> Спочатку ще не пройдені</label>'+
+  '<div class="row"><span>Кількість:</span><select id="o_n" style="font-size:16px;padding:6px"><option value="0">усі</option><option>10</option><option>20</option><option>50</option></select></div>'+
+  '<button class="p" onclick="start('+ti+')">Почати</button></div>';
+}
+function start(ti){
+  SET.sh=$('o_sh').checked;SET.so=$('o_so').checked;SET.nw=$('o_nw').checked;save();
+  var p=pool(ti);
+  if(SET.sh)p=shuf(p);
+  if(SET.nw){p=p.filter(function(x){return !ST[key(x[0],x[1])]}).concat(p.filter(function(x){return ST[key(x[0],x[1])]}))}
+  var n=parseInt($('o_n').value)||0;if(n)p=p.slice(0,n);
+  if(!p.length){alert('Немає питань');return}
+  S={ti:ti,p:p,i:0,right:0,wr:[],name:ti===-1?'Усі теми':ti===-2?'Помилки':D[ti].name};
+  ask();
+}
+function ask(){
+  var x=S.p[S.i],q=D[x[0]].q[x[1]];
+  setView('quiz',S.name+' · '+(S.i+1)+'/'+S.p.length);
+  var idx=q.o.map(function(_,k){return k});
+  if(SET.so)idx=shuf(idx);
+  S.cur={idx:idx,sel:[],done:false,multi:q.o.filter(function(o){return o[1]}).length>1};
+  var h='<div class="card"><div class="tag">'+esc(D[x[0]].name)+' · №'+q.n+'</div><div class="q">'+esc(q.t.replace(/ \(кілька правильних відповідей\)$/,''))+'</div>';
+  if(S.cur.multi)h+='<div class="hint">Оберіть усі правильні відповіді</div>';
+  idx.forEach(function(k,pos){h+='<button class="o" id="op'+pos+'" onclick="pick('+pos+')">'+esc(q.o[k][0])+'</button>'});
+  h+='<div class="row">'+(S.cur.multi?'<button class="p" id="chk" onclick="check()">Перевірити</button>':'')+'<button class="p" id="nx" style="display:none" onclick="next()">Далі →</button></div></div>';
+  M.innerHTML=h;
+}
+function pick(pos){
+  var c=S.cur;if(c.done)return;
+  if(!c.multi){c.sel=[pos];check();return}
+  var i=c.sel.indexOf(pos);if(i>=0)c.sel.splice(i,1);else c.sel.push(pos);
+  $('op'+pos).classList.toggle('sel');
+}
+function check(){
+  var c=S.cur;if(c.done||!c.sel.length)return;c.done=true;
+  var x=S.p[S.i],q=D[x[0]].q[x[1]],good=true;
+  c.idx.forEach(function(k,pos){
+    var el=$('op'+pos),isOk=q.o[k][1],sel=c.sel.indexOf(pos)>=0;
+    el.classList.remove('sel');
+    if(isOk)el.classList.add('ok');
+    if(sel&&!isOk)el.classList.add('bad');
+    if(sel!==!!isOk)good=false;
+  });
+  var kk=key(x[0],x[1]),s=ST[kk]||{ok:0,bad:0};
+  if(good){s.ok++;S.right++}else{s.bad++;S.wr.push(x)}
+  s.l=good;ST[kk]=s;save();
+  if($('chk'))$('chk').style.display='none';
+  $('nx').style.display='';
+  $('nx').textContent=S.i+1<S.p.length?'Далі →':'Результат';
+}
+function next(){S.i++;if(S.i<S.p.length)ask();else finish()}
+function finish(){
+  setView('fin','Результат');
+  var pc=Math.round(100*S.right/S.p.length);
+  var h='<div class="card"><p style="font-size:20px"><b>'+S.right+' / '+S.p.length+'</b> ('+pc+'%)</p>';
+  if(S.wr.length){
+    h+='<p>Помилки:</p><ol class="res">';
+    S.wr.forEach(function(x){var q=D[x[0]].q[x[1]];
+      h+='<li>'+esc(q.t)+'<div class="c" style="color:var(--ok)">✔ '+esc(q.o.filter(function(o){return o[1]}).map(function(o){return o[0]}).join('; '))+'</div></li>'});
+    h+='</ol>';
+  }
+  h+='<div class="row">'+(S.wr.length?'<button class="p" onclick="retry()">Повторити помилки</button>':'')+'<button class="s" onclick="home()">На головну</button></div></div>';
+  M.innerHTML=h;
+}
+function retry(){S={ti:S.ti,p:shuf(S.wr),i:0,right:0,wr:[],name:'Помилки'};ask()}
+
+function hl(s,ws){
+  var r=esc(s);
+  ws.forEach(function(w){var e=esc(w).replace(/[.*+?^${}()|[\]\\]/g,'\\$&');r=r.replace(new RegExp('('+e+')','gi'),'<mark>$1</mark>')});
+  return r;
+}
+var stm;
+function search(v){
+  clearTimeout(stm);
+  stm=setTimeout(function(){
+    var ws=v.toLowerCase().split(/\s+/).filter(function(w){return w.length>0});
+    var box=$('sres'),hm=$('hm');
+    if(!ws.length){box.innerHTML='';hm.style.display='';return}
+    hm.style.display='none';
+    var res=[],total=0;
+    D.forEach(function(t){t.q.forEach(function(q){
+      var txt=(q.t+' '+q.o.map(function(o){return o[0]}).join(' ')).toLowerCase();
+      if(ws.every(function(w){return txt.indexOf(w)>=0})){total++;if(res.length<60)res.push([t,q])}
+    })});
+    var h='<div class="hint" style="margin-top:8px">Знайдено: '+total+(total>60?' (показано 60 — уточніть запит)':'')+'</div>';
+    res.forEach(function(r){
+      var t=r[0],q=r[1];
+      h+='<div class="card sr"><div class="tag">'+esc(t.name)+' · №'+q.n+'</div><div class="q" style="font-size:16px">'+hl(q.t,ws)+'</div>';
+      q.o.forEach(function(o){h+='<div'+(o[1]?' class="c"':' style="color:var(--mut)"')+'>'+(o[1]?'✔ ':'• ')+hl(o[0],ws)+'</div>'});
+      h+='</div>';
+    });
+    box.innerHTML=h;
+  },150);
+}
+home();
+</script>
+</body>
+</html>
