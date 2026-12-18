@@ -7,3 +7,7 @@
 - APK збирається GitHub Actions при кожному push у `main` і лежить у Releases → **latest** (`atctest.apk`)
 
 Оновлення питань: змінити `questions.txt`, перегенерувати `data.js` (`python3 tools/build_data.py`), запушити.
+
+## iOS / PWA
+
+Для iPhone/iPad (без App Store): сайт-версія збирається `tools/build_pwa.py` і публікується на GitHub Pages (workflow `pages.yml`) — https://xxxviom.github.io/atctest/ . Відкрити в **Safari** → «Поділитися» → «На початковий екран». Працює офлайн; оновлення питань підтягуються при наступному відкритті (з наступного запуску). Прогрес зберігається в браузері, окремо від Android-версії.
