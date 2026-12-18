@@ -6,7 +6,7 @@
 <title>ATC Тест</title>
 <style>
 :root{--bg:#f3f5f8;--card:#fff;--tx:#14202e;--mut:#5d6b7b;--pri:#0f4c8a;--ok:#1b8a3b;--okbg:#e2f5e7;--bad:#c62828;--badbg:#fdeaea;--bd:#d9e0e8}
-@media(prefers-color-scheme:dark){:root{--bg:#10161d;--card:#1a232d;--tx:#e8eef5;--mut:#93a3b5;--pri:#5aa2ee;--ok:#5ccf7a;--okbg:#17321f;--bad:#ff7b7b;--badbg:#3a1c1c;--bd:#2c3947}}
+html[data-theme=dark]{--bg:#10161d;--card:#1a232d;--tx:#e8eef5;--mut:#93a3b5;--pri:#5aa2ee;--ok:#5ccf7a;--okbg:#17321f;--bad:#ff7b7b;--badbg:#3a1c1c;--bd:#2c3947}#th{margin-left:auto;background:none;border:0;color:inherit;font-size:20px;padding:0 6px}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{margin:0;font:16px/1.4 system-ui,sans-serif;background:var(--bg);color:var(--tx);padding-bottom:env(safe-area-inset-bottom)}
 header{position:sticky;top:0;background:#0f2a47;color:#fff;padding:12px 14px;display:flex;gap:10px;align-items:center;z-index:5}
@@ -32,11 +32,15 @@ label.t{display:flex;gap:8px;align-items:center;margin:6px 0;font-size:15px}
 </style>
 </head>
 <body>
-<header><button id="bk" style="display:none" onclick="appBack()">←</button><h1 id="ttl">ATC Тест</h1></header>
+<header><button id="bk" style="display:none" onclick="appBack()">←</button><h1 id="ttl">ATC Тест</h1><button id="th" onclick="toggleTheme()" aria-label="Тема">🌙</button></header>
 <main id="m"></main>
 <script src="data.js"></script>
 <script>
 var D=window.DATA,$=function(i){return document.getElementById(i)},M=$('m');
+var TH=(function(){try{return localStorage.getItem('atc_th')||'light'}catch(e){return'light'}})();
+function applyTheme(){document.documentElement.setAttribute('data-theme',TH);var b=document.getElementById('th');if(b)b.textContent=TH==='dark'?'☀️':'🌙'}
+function toggleTheme(){TH=TH==='dark'?'light':'dark';try{localStorage.setItem('atc_th',TH)}catch(e){}applyTheme()}
+document.documentElement.setAttribute('data-theme',TH);
 var ST=(function(){try{return JSON.parse(localStorage.getItem('atc_st')||'{}')}catch(e){return{}}})();
 var SET=(function(){try{return JSON.parse(localStorage.getItem('atc_set')||'{}')}catch(e){return{}}})();
 function save(){try{localStorage.setItem('atc_st',JSON.stringify(ST));localStorage.setItem('atc_set',JSON.stringify(SET))}catch(e){}}
@@ -182,6 +186,7 @@ function search(v){
   },150);
 }
 home();
+applyTheme();
 </script>
 </body>
 </html>
