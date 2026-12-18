@@ -27,6 +27,7 @@ button.s{background:var(--card);color:var(--pri);border:1px solid var(--pri);bor
 .row{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
 .res li{margin:4px 0}mark{background:#ffe066;color:#000;border-radius:3px}
 .sr .c{color:var(--ok);font-weight:600}.tag{font-size:12px;color:var(--mut)}
+img.qi{display:block;max-width:100%;height:auto;margin:0 0 12px;border-radius:6px;background:#fff}
 label.t{display:flex;gap:8px;align-items:center;margin:6px 0;font-size:15px}
 </style>
 </head>
@@ -106,6 +107,7 @@ function ask(){
   if(SET.so)idx=shuf(idx);
   S.cur={idx:idx,sel:[],done:false,multi:q.o.filter(function(o){return o[1]}).length>1};
   var h='<div class="card"><div class="tag">'+esc(D[x[0]].name)+' · №'+q.n+'</div><div class="q">'+esc(q.t.replace(/ \(кілька правильних відповідей\)$/,''))+'</div>';
+  h+=(q.i?'<img class="qi" src="'+esc(q.i)+'" alt="">':'');
   if(S.cur.multi)h+='<div class="hint">Оберіть усі правильні відповіді</div>';
   idx.forEach(function(k,pos){h+='<button class="o" id="op'+pos+'" onclick="pick('+pos+')">'+esc(q.o[k][0])+'</button>'});
   h+='<div class="row">'+(S.cur.multi?'<button class="p" id="chk" onclick="check()">Перевірити</button>':'')+'<button class="p" id="nx" style="display:none" onclick="next()">Далі →</button></div></div>';
@@ -142,7 +144,7 @@ function finish(){
   if(S.wr.length){
     h+='<p>Помилки:</p><ol class="res">';
     S.wr.forEach(function(x){var q=D[x[0]].q[x[1]];
-      h+='<li>'+esc(q.t)+'<div class="c" style="color:var(--ok)">✔ '+esc(q.o.filter(function(o){return o[1]}).map(function(o){return o[0]}).join('; '))+'</div></li>'});
+      h+='<li>'+esc(q.t)+(q.i?'<img class="qi" src="'+esc(q.i)+'" alt="">':'')+'<div class="c" style="color:var(--ok)">✔ '+esc(q.o.filter(function(o){return o[1]}).map(function(o){return o[0]}).join('; '))+'</div></li>'});
     h+='</ol>';
   }
   h+='<div class="row">'+(S.wr.length?'<button class="p" onclick="retry()">Повторити помилки</button>':'')+'<button class="s" onclick="home()">На головну</button></div></div>';
@@ -172,6 +174,7 @@ function search(v){
     res.forEach(function(r){
       var t=r[0],q=r[1];
       h+='<div class="card sr"><div class="tag">'+esc(t.name)+' · №'+q.n+'</div><div class="q" style="font-size:16px">'+hl(q.t,ws)+'</div>';
+      h+=(q.i?'<img class="qi" src="'+esc(q.i)+'" alt="">':'');
       q.o.forEach(function(o){h+='<div'+(o[1]?' class="c"':' style="color:var(--mut)"')+'>'+(o[1]?'✔ ':'• ')+hl(o[0],ws)+'</div>'});
       h+='</div>';
     });

@@ -12,7 +12,8 @@ out.mkdir(parents=True)
 
 html = (assets / 'index.html').read_text(encoding='utf-8')
 data = (assets / 'data.js').read_bytes()
-ver = hashlib.sha1(data + html.encode()).hexdigest()[:10]
+imgs_bytes = b''.join(p.read_bytes() for p in sorted((assets / 'img').glob('*'))) if (assets / 'img').is_dir() else b''
+ver = hashlib.sha1(data + html.encode() + imgs_bytes).hexdigest()[:10]
 
 head = ('<link rel="manifest" href="manifest.webmanifest">\n'
         '<link rel="apple-touch-icon" href="icon-180.png">\n'
@@ -30,6 +31,11 @@ html = html.replace('header{position:sticky;top:0;', 'header{position:sticky;top
 
 (out / 'index.html').write_text(html, encoding='utf-8')
 (out / 'data.js').write_bytes(data)
+img_dir = assets / 'img'
+img_files = []
+if img_dir.is_dir():
+    shutil.copytree(img_dir, out / 'img')
+    img_files = sorted('img/' + p.name for p in img_dir.iterdir() if p.is_file())
 (out / 'manifest.webmanifest').write_text(json.dumps({
     "name": "ATC Тест", "short_name": "ATC Тест", "lang": "uk",
     "start_url": "./", "scope": "./", "display": "standalone",
@@ -40,14 +46,14 @@ html = html.replace('header{position:sticky;top:0;', 'header{position:sticky;top
         {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}]
 }, ensure_ascii=False, indent=1), encoding='utf-8')
 (out / 'sw.js').write_text("""const C='atctest-%s';
-const FILES=['./','index.html','data.js','manifest.webmanifest','icon-180.png','icon-192.png','icon-512.png'];
+const FILES=['./','index.html','data.js','manifest.webmanifest','icon-180.png','icon-192.png','icon-512.png'].concat(%s);
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
 self.addEventListener('fetch',e=>{
   if(e.request.method!=='GET')return;
   e.respondWith(caches.match(e.request,{ignoreSearch:true}).then(r=>r||fetch(e.request)));
 });
-""" % ver, encoding='utf-8')
+""" % (ver, json.dumps(img_files)), encoding='utf-8')
 
 # іконки
 from PIL import Image, ImageDraw, ImageFont
