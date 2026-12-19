@@ -47,7 +47,20 @@ function save(){try{localStorage.setItem('atc_st',JSON.stringify(ST));localStora
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 function key(ti,qi){return ti+'|'+D[ti].q[qi].n}
 function shuf(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t}return a}
-var view='home',S=null;
+var view='home',S=null,curGrp=null;
+var GN={EQPS:'EQUIPMENTS'};
+var GR=(function(){var g=[],m={};D.forEach(function(t,ti){var p=t.name.split(/[. ]/)[0];p=GN[p]||p;if(m[p]===undefined){m[p]=g.length;g.push({name:p,t:[]})}g[m[p]].t.push(ti)});return g})();
+function tname(ti){return ti===-1?'Усі теми':ti===-2?'Помилки':ti<=-10?GR[-10-ti].name+' (усі)':D[ti].name}
+function tcard(ti,sub){var t=D[ti],seen=0,ok=0;t.q.forEach(function(q,qi){var s=ST[key(ti,qi)];if(s){seen++;if(s.l)ok++}});
+  return '<div class="card topic"><div class="nm"><b>'+esc(t.name)+'</b><small>'+t.q.length+' питань · вивчено '+ok+' · пройдено '+seen+'</small><div class="bar"><i style="width:'+Math.round(100*ok/t.q.length)+'%"></i></div></div><button class="p" onclick="opts('+ti+')">Тренувати</button></div>'}
+function gcard(gi){var g=GR[gi],n=0,seen=0,ok=0;g.t.forEach(function(ti){D[ti].q.forEach(function(q,qi){var s=ST[key(ti,qi)];n++;if(s){seen++;if(s.l)ok++}})});
+  return '<div class="card topic"><div class="nm"><b>'+esc(g.name)+'</b><small>'+g.t.length+' тем · '+n+' питань · вивчено '+ok+' · пройдено '+seen+'</small><div class="bar"><i style="width:'+Math.round(100*ok/n)+'%"></i></div></div><button class="p" onclick="group('+gi+')">Відкрити</button></div>'}
+function group(gi){
+  curGrp=gi;var g=GR[gi];setView('group',g.name);
+  var h='';g.t.forEach(function(ti){h+=tcard(ti)});
+  h+='<div class="row"><button class="s" onclick="opts('+(-10-gi)+')">Усі '+esc(g.name)+' (мікс)</button></div>';
+  M.innerHTML=h;
+}
 var rstT;
 function resetP(b){
   if(b.dataset.arm){clearTimeout(rstT);ST={};save();home();return}
@@ -56,17 +69,14 @@ function resetP(b){
 }
 function ver(){try{return window.Android?Android.version():'веб'}catch(e){return '?'}}
 function setView(v,t){view=v;$('ttl').textContent=t||'ATC Тест';$('bk').style.display=v==='home'?'none':'';window.scrollTo(0,0)}
-window.appBack=function(){if(view==='home')return false;home();return true};
+window.appBack=function(){if(view==='home')return false;if(view!=='group'&&curGrp!==null){group(curGrp);return true}home();return true};
 
 function home(){
-  setView('home');
+  curGrp=null;setView('home');
   var total=0,wrong=0;
   var h='<input type="search" id="sq" placeholder="Пошук по всій базі (ключові слова)…" oninput="search(this.value)" autocomplete="off"><div id="sres"></div><div id="hm" style="margin-top:12px">';
-  D.forEach(function(t,ti){
-    var seen=0,ok=0;
-    t.q.forEach(function(q,qi){var s=ST[key(ti,qi)];total++;if(s){seen++;if(s.l)ok++;else wrong++}});
-    h+='<div class="card topic"><div class="nm"><b>'+esc(t.name)+'</b><small>'+t.q.length+' питань · вивчено '+ok+' · пройдено '+seen+'</small><div class="bar"><i style="width:'+Math.round(100*ok/t.q.length)+'%"></i></div></div><button class="p" onclick="opts('+ti+')">Тренувати</button></div>';
-  });
+  D.forEach(function(t,ti){t.q.forEach(function(q,qi){var s=ST[key(ti,qi)];total++;if(s&&!s.l)wrong++})});
+  var ORD=['ASP','ATS','HUM','CAT','МЕТЕО','EQUIPMENTS'];GR.map(function(g,gi){return gi}).sort(function(a,b){var x=ORD.indexOf(GR[a].name),y=ORD.indexOf(GR[b].name);return (x<0?99:x)-(y<0?99:y)||a-b}).forEach(function(gi){var g=GR[gi];h+=g.t.length>1?gcard(gi):tcard(g.t[0])});
   h+='<div class="row"><button class="s" onclick="opts(-1)">Усі теми (мікс, '+total+')</button>'+(wrong?'<button class="s" onclick="opts(-2)">Робота над помилками ('+wrong+')</button>':'')+'</div>';
   h+='<div class="row"><button class="s" id="rst" onclick="resetP(this)">Скинути прогрес</button>'+(window.Android?'<button class="s" onclick="Android.checkUpdate()">Перевірити оновлення</button>':'')+'</div><p class="hint">Версія '+ver()+' · питань: '+total+'</p></div>';
   M.innerHTML=h;
@@ -76,6 +86,7 @@ function pool(ti){
   var r=[];
   D.forEach(function(t,a){
     if(ti>=0&&a!==ti)return;
+    if(ti<=-10&&GR[-10-ti].t.indexOf(a)<0)return;
     t.q.forEach(function(q,b){
       if(ti===-2){var s=ST[key(a,b)];if(!s||s.l)return}
       r.push([a,b])
@@ -84,7 +95,7 @@ function pool(ti){
   return r;
 }
 function opts(ti){
-  var name=ti===-1?'Усі теми':ti===-2?'Помилки':D[ti].name;
+  var name=tname(ti);
   setView('opts',name);
   var n=pool(ti).length;
   M.innerHTML='<div class="card"><p><b>'+esc(name)+'</b> — '+n+' питань</p>'+
@@ -101,7 +112,7 @@ function start(ti){
   if(SET.nw){p=p.filter(function(x){return !ST[key(x[0],x[1])]}).concat(p.filter(function(x){return ST[key(x[0],x[1])]}))}
   var n=parseInt($('o_n').value)||0;if(n)p=p.slice(0,n);
   if(!p.length){M.insertAdjacentHTML('afterbegin','<div class="card">Немає питань для цього режиму</div>');return}
-  S={ti:ti,p:p,i:0,right:0,wr:[],name:ti===-1?'Усі теми':ti===-2?'Помилки':D[ti].name};
+  S={ti:ti,p:p,i:0,right:0,wr:[],name:tname(ti)};
   ask();
 }
 function ask(){
@@ -151,7 +162,7 @@ function finish(){
       h+='<li>'+esc(q.t)+(q.i?'<img class="qi" src="'+esc(q.i)+'" alt="">':'')+'<div class="c" style="color:var(--ok)">✔ '+esc(q.o.filter(function(o){return o[1]}).map(function(o){return o[0]}).join('; '))+'</div></li>'});
     h+='</ol>';
   }
-  h+='<div class="row">'+(S.wr.length?'<button class="p" onclick="retry()">Повторити помилки</button>':'')+'<button class="s" onclick="home()">На головну</button></div></div>';
+  h+='<div class="row">'+(S.wr.length?'<button class="p" onclick="retry()">Повторити помилки</button>':'')+'<button class="s" onclick="curGrp!==null?group(curGrp):home()">'+(curGrp!==null?'До розділу':'На головну')+'</button></div></div>';
   M.innerHTML=h;
 }
 function retry(){S={ti:S.ti,p:shuf(S.wr),i:0,right:0,wr:[],name:'Помилки'};ask()}
