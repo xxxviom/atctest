@@ -24,7 +24,7 @@ button.s{background:var(--card);color:var(--pri);border:1px solid var(--pri);bor
 .o{display:block;width:100%;text-align:left;background:var(--card);color:var(--tx);border:1.5px solid var(--bd);border-radius:10px;padding:11px 12px;margin-bottom:8px;font-size:16px}
 .o.sel{border-color:var(--pri)}.o.ok{background:var(--okbg);border-color:var(--ok)}.o.bad{background:var(--badbg);border-color:var(--bad)}
 .hint{color:var(--mut);font-size:13px;margin-bottom:8px}
-.row{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+.nav{display:flex;align-items:center;justify-content:space-between;margin:14px 4px 0;color:var(--mut)}.nav button{width:64px;height:48px;font-size:26px;background:var(--card);color:var(--pri);border:1px solid var(--bd);border-radius:12px}.nav button:disabled{opacity:.35}.row{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
 .res li{margin:4px 0}mark{background:#ffe066;color:#000;border-radius:3px}
 .sr .c{color:var(--ok);font-weight:600}.tag{font-size:12px;color:var(--mut)}
 img.qi{display:block;max-width:100%;height:auto;margin:0 0 12px;border-radius:6px;background:#fff}
@@ -120,14 +120,17 @@ function ask(){
   setView('quiz',S.name+' · '+(S.i+1)+'/'+S.p.length);
   var idx=q.o.map(function(_,k){return k});
   if(SET.so)idx=shuf(idx);
-  S.cur={idx:idx,sel:[],done:false,multi:q.o.filter(function(o){return o[1]}).length>1};
+  S.A=S.A||{};S.cur=S.A[S.i]||(S.A[S.i]={idx:idx,sel:[],done:false,multi:q.o.filter(function(o){return o[1]}).length>1});idx=S.cur.idx;
   var h='<div class="card"><div class="tag">'+esc(D[x[0]].name)+' · №'+q.n+'</div><div class="q">'+esc(q.t.replace(/ \(кілька правильних відповідей\)$/,''))+'</div>';
   h+=(q.i?'<img class="qi" src="'+esc(q.i)+'" alt="">':'');
   if(S.cur.multi)h+='<div class="hint">Оберіть усі правильні відповіді</div>';
   idx.forEach(function(k,pos){h+='<button class="o" id="op'+pos+'" onclick="pick('+pos+')">'+esc(q.o[k][0])+'</button>'});
   h+='<div class="row">'+(S.cur.multi?'<button class="p" id="chk" onclick="check()">Перевірити</button>':'')+'<button class="p" id="nx" style="display:none" onclick="next()">Далі →</button></div></div>';
+  h+='<div class="nav"><button id="pv" onclick="go(-1)" aria-label="Попереднє"'+(S.i<=0?' disabled':'')+'>←</button><span>'+(S.i+1)+' / '+S.p.length+'</span><button id="nn" onclick="go(1)" aria-label="Наступне"'+(S.i+1>=S.p.length?' disabled':'')+'>→</button></div>';
   M.innerHTML=h;
+  if(S.cur.done)paint();else S.cur.sel.forEach(function(p){$('op'+p).classList.add('sel')});
 }
+function go(d){var n=S.i+d;if(n<0||n>=S.p.length)return;S.i=n;ask()}
 function pick(pos){
   var c=S.cur;if(c.done)return;
   if(!c.multi){c.sel=[pos];check();return}
@@ -138,15 +141,23 @@ function check(){
   var c=S.cur;if(c.done||!c.sel.length)return;c.done=true;
   var x=S.p[S.i],q=D[x[0]].q[x[1]],good=true;
   c.idx.forEach(function(k,pos){
+    var isOk=q.o[k][1],sel=c.sel.indexOf(pos)>=0;
+    if(sel!==!!isOk)good=false;
+  });
+  c.good=good;
+  var kk=key(x[0],x[1]),s=ST[kk]||{ok:0,bad:0};
+  if(good){s.ok++;S.right++}else{s.bad++;S.wr.push(x)}
+  s.l=good;ST[kk]=s;save();
+  paint();
+}
+function paint(){
+  var c=S.cur,x=S.p[S.i],q=D[x[0]].q[x[1]];
+  c.idx.forEach(function(k,pos){
     var el=$('op'+pos),isOk=q.o[k][1],sel=c.sel.indexOf(pos)>=0;
     el.classList.remove('sel');
     if(isOk)el.classList.add('ok');
     if(sel&&!isOk)el.classList.add('bad');
-    if(sel!==!!isOk)good=false;
   });
-  var kk=key(x[0],x[1]),s=ST[kk]||{ok:0,bad:0};
-  if(good){s.ok++;S.right++}else{s.bad++;S.wr.push(x)}
-  s.l=good;ST[kk]=s;save();
   if($('chk'))$('chk').style.display='none';
   $('nx').style.display='';
   $('nx').textContent=S.i+1<S.p.length?'Далі →':'Результат';
